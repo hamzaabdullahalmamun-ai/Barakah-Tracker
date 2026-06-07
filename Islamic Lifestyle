@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barakah Tracker</title>
+  <meta name="description" content="A mindful daily companion for Muslims to track spiritual habits and measure daily progress through a simple points-based system.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #f4f7f2;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px 0;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100vh;
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.08);
+    }
+
+    .page { display: none; flex-direction: column; min-height: 100vh; }
+    .page.active { display: flex; }
+
+    /* Header */
+    .header {
+      background: #27500A;
+      padding: 20px 20px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      border: 2px solid rgba(192,221,151,0.2);
+      border-radius: 50%;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      top: -10px; right: -10px;
+      width: 70px; height: 70px;
+      border: 2px solid rgba(192,221,151,0.15);
+      border-radius: 50%;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .header h1 { font-family: 'Amiri', serif; font-size: 22px; color: #C0DD97; font-weight: 700; }
+    .header-sub { font-size: 12px; color: rgba(192,221,151,0.7); }
+    .header-date { font-size: 12px; color: rgba(192,221,151,0.6); margin-top: 4px; }
+    .avatar-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(192,221,151,0.2);
+      border: 1px solid rgba(192,221,151,0.3);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #C0DD97; font-size: 14px; font-weight: 600;
+    }
+
+    /* Points strip */
+    .points-strip {
+      background: #3B6D11;
+      padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .points-label { font-size: 12px; color: rgba(192,221,151,0.8); }
+    .points-value { font-size: 20px; font-weight: 600; color: #C0DD97; }
+    .streak-badge {
+      background: rgba(250,199,117,0.2);
+      border: 1px solid rgba(250,199,117,0.4);
+      border-radius: 20px; padding: 4px 10px;
+      font-size: 12px; color: #FAC775;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    /* Nav */
+    .nav { display: flex; border-top: 1px solid #eee; background: #fff; margin-top: auto; }
+    .nav-item {
+      flex: 1; padding: 10px 4px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; border: none; background: none;
+      font-size: 10px; color: #888; transition: color 0.2s;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .nav-item i { font-size: 20px; }
+    .nav-item.active, .nav-item:hover { color: #3B6D11; }
+
+    /* Section */
+    .section { padding: 16px 20px; flex: 1; overflow-y: auto; }
+    .section-title {
+      font-size: 13px; font-weight: 600; color: #888;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px;
+    }
+
+    /* Habit cards */
+    .habit-card {
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .habit-card:hover { border-color: #b4d47a; }
+    .habit-card.done { background: #f6faf0; border-color: #97C459; }
+    .habit-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .habit-icon.green { background: #EAF3DE; }
+    .habit-icon.amber { background: #FAEEDA; }
+    .habit-icon.teal { background: #E1F5EE; }
+    .habit-info { flex: 1; }
+    .habit-name { font-size: 14px; font-weight: 500; color: #222; }
+    .habit-pts { font-size: 12px; color: #888; margin-top: 2px; }
+    .habit-check {
+      width: 26px; height: 26px; border-radius: 50%;
+      border: 2px solid #ddd;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: all 0.2s; color: transparent;
+    }
+    .habit-card.done .habit-check {
+      background: #3B6D11; border-color: #3B6D11; color: white;
+    }
+
+    /* Progress */
+    .progress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: #f6faf0; border-radius: 12px; padding: 14px; }
+    .stat-label { font-size: 11px; color: #888; margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 600; color: #222; }
+    .stat-sub { font-size: 11px; color: #888; margin-top: 2px; }
+
+    .week-bar-wrap {
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 14px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .week-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin: 12px 0 6px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bar { width: 100%; border-radius: 4px 4px 0 0; background: #C0DD97; min-height: 4px; }
+    .bar.today { background: #3B6D11; }
+    .bar-day { font-size: 10px; color: #888; }
+
+    /* Activities */
+    .activity-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid #f0f0f0;
+    }
+    .activity-row:last-child { border-bottom: none; }
+    .act-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .act-dot.green { background: #3B6D11; }
+    .act-dot.amber { background: #BA7517; }
+    .act-dot.teal { background: #0F6E56; }
+    .act-name { flex: 1; font-size: 14px; color: #333; }
+    .act-pts { font-size: 13px; font-weight: 500; color: #888; }
+    .act-pts span { color: #3B6D11; }
+
+    /* Auth pages */
+    .auth-page { padding: 32px 24px; display: flex; flex-direction: column; flex: 1; }
+    .auth-logo { text-align: center; margin-bottom: 32px; }
+    .auth-logo-icon {
+      width: 64px; height: 64px; background: #EAF3DE; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 12px; border: 1px solid #97C459;
+    }
+    .auth-logo h2 { font-family: 'Amiri', serif; font-size: 28px; color: #27500A; }
+    .auth-logo p { font-size: 13px; color: #888; margin-top: 4px; }
+    .field { margin-bottom: 14px; }
+    .field label { font-size: 13px; color: #555; display: block; margin-bottom: 6px; }
+    .field input {
+      width: 100%; height: 42px; border: 1px solid #ddd; border-radius: 10px;
+      padding: 0 14px; font-size: 14px; color: #222;
+      font-family: 'Plus Jakarta Sans', sans-serif; outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus { border-color: #3B6D11; box-shadow: 0 0 0 3px rgba(59,109,17,0.08); }
+    .btn-primary {
+      width: 100%; height: 44px; background: #27500A; color: #C0DD97;
+      border: none; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background 0.2s; margin-top: 4px;
+    }
+    .btn-primary:hover { background: #3B6D11; }
+    .auth-link { text-align: center; font-size: 13px; color: #888; margin-top: 14px; }
+    .auth-link a { color: #3B6D11; cursor: pointer; text-decoration: none; font-weight: 500; }
+    .back-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: none; border: none; cursor: pointer;
+      color: #888; font-size: 14px; font-weight: 500;
+      font-family: 'Plus Jakarta Sans', sans-serif; margin-bottom: 24px;
+    }
+    .back-btn i { font-size: 20px; }
+
+    /* Greeting card */
+    .greeting-card {
+      background: #f0f8e8; border: 1px solid #b4d47a; border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 16px;
+    }
+    .greeting-card h3 { font-family: 'Amiri', serif; font-size: 16px; color: #27500A; margin-bottom: 4px; }
+    .greeting-card p { font-size: 12px; color: #3B6D11; }
+
+    .bismillah {
+      text-align: center; font-family: 'Amiri', serif; font-size: 16px;
+      color: #888; padding: 10px 0; border-bottom: 1px solid #eee; margin-bottom: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+      background: #27500A; color: #C0DD97; padding: 9px 18px; border-radius: 20px;
+      font-size: 13px; white-space: nowrap; opacity: 0; transition: opacity 0.3s;
+      pointer-events: none; z-index: 100; font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 440px) {
+      body { padding: 0; }
+      .app { border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- LOGIN PAGE -->
+  <div class="page active" id="page-login">
+    <div class="auth-page">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">
+          <i class="ti ti-moon-stars" style="font-size:30px;color:#3B6D11;"></i>
+        </div>
+        <h2>Barakah Tracker</h2>
+        <p>Your daily spiritual companion</p>
+      </div>
+      <div class="field">
+        <label>Email address</label>
+        <input type="email" placeholder="you@example.com" id="login-email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" id="login-pass">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Sign in</button>
+      <div class="auth-link"><a onclick="showPage('page-forgot')">Forgot password?</a></div>
+      <div class="auth-link">Don't have an account? <a onclick="showPage('page-register')">Register</a></div>
+    </div>
+  </div>
+
+  <!-- REGISTER PAGE -->
+  <div class="page" id="page-register">
+    <div class="auth-page">
+      <button class="back-btn" onclick="showPage('page-login')">
+        <i class="ti ti-arrow-left"></i> Back to login
+      </button>
+      <div class="auth-logo">
+        <h2>Create account</h2>
+        <p>Start your Barakah journey today</p>
+      </div>
+      <div class="field"><label>Full name</label><input type="text" placeholder="Your name"></div>
+      <div class="field"><label>Email address</label><input type="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input type="password" placeholder="Min. 8 characters"></div>
+      <div class="field"><label>Confirm password</label><input type="password" placeholder="Repeat password"></div>
+      <button class="btn-primary" onclick="doLogin()">Create account</button>
+      <div class="auth-link">Already registered? <a onclick="showPage('page-login')">Sign in</a></div>
+    </div>
+  </div>
+
+  <!-- FORGOT PASSWORD PAGE -->
+  <div class="page" id="page-forgot">
+    <div class="auth-page">
+      <button class="back-btn" onclick="showPage('page-login')">
+        <i class="ti ti-arrow-left"></i> Back to login
+      </button>
+      <div class="auth-logo">
+        <h2>Forgot password?</h2>
+        <p>Enter your email to receive a reset link</p>
+      </div>
+      <div class="field"><label>Email address</label><input type="email" placeholder="you@example.com"></div>
+      <button class="btn-primary" onclick="showToast('Reset link sent! Check your email.');showPage('page-login')">Send reset link</button>
+      <div class="auth-link"><a onclick="showPage('page-login')">Back to login</a></div>
+    </div>
+  </div>
+
+  <!-- RESET PASSWORD PAGE -->
+  <div class="page" id="page-reset">
+    <div class="auth-page">
+      <button class="back-btn" onclick="showPage('page-login')">
+        <i class="ti ti-arrow-left"></i> Back to login
+      </button>
+      <div class="auth-logo">
+        <h2>Reset password</h2>
+        <p>Enter your new password below</p>
+      </div>
+      <div class="field"><label>New password</label><input type="password" placeholder="Min. 8 characters"></div>
+      <div class="field"><label>Confirm new password</label><input type="password" placeholder="Repeat new password"></div>
+      <button class="btn-primary" onclick="showToast('Password reset! Please sign in.');showPage('page-login')">Reset password</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="page" id="page-main">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1>Barakah Tracker</h1>
+          <div class="header-sub">بسم الله الرحمن الرحيم</div>
+        </div>
+        <div class="avatar-btn" id="avatar-btn" onclick="showToast('Profile coming soon')">A</div>
+      </div>
+      <div class="header-date" id="header-date"></div>
+    </div>
+    <div class="points-strip">
+      <div>
+        <div class="points-label">Today's Barakah Points</div>
+        <div class="points-value" id="today-points">0 pts</div>
+      </div>
+      <div class="streak-badge">
+        <i class="ti ti-flame" style="font-size:14px;"></i>
+        <span id="streak-count">3 day streak</span>
+      </div>
+    </div>
+
+    <!-- Tracker Tab -->
+    <div id="tab-tracker" class="section">
+      <div class="greeting-card">
+        <h3>As-salamu alaykum! 👋</h3>
+        <p>You have <span id="remaining-count">9</span> habits remaining today. Keep going!</p>
+      </div>
+      <div class="bismillah">☪ Fajr · Dhuhr · Asr · Maghrib · Isha ☪</div>
+      <div class="section-title">Daily Habits</div>
+      <div id="habit-list"></div>
+    </div>
+
+    <!-- Progress Tab -->
+    <div id="tab-progress" class="section" style="display:none;">
+      <div class="section-title">This Week</div>
+      <div class="progress-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total points</div>
+          <div class="stat-value" id="prog-total">247</div>
+          <div class="stat-sub">this week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Best day</div>
+          <div class="stat-value">85</div>
+          <div class="stat-sub">Thursday</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Streak</div>
+          <div class="stat-value">3 🔥</div>
+          <div class="stat-sub">days in a row</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Completion</div>
+          <div class="stat-value" id="prog-pct">0%</div>
+          <div class="stat-sub">today</div>
+        </div>
+      </div>
+      <div class="week-bar-wrap">
+        <div style="font-size:13px;font-weight:600;color:#333;">Daily points this week</div>
+        <div class="week-bars" id="week-bars"></div>
+        <div style="font-size:11px;color:#888;text-align:center;">Dark green = today</div>
+      </div>
+    </div>
+
+    <!-- Activities Tab -->
+    <div id="tab-activities" class="section" style="display:none;">
+      <div class="section-title">All Activities & Points</div>
+      <div id="activity-list"></div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="nav">
+      <button class="nav-item active" id="nav-tracker" onclick="switchTab('tracker')">
+        <i class="ti ti-check-circle"></i>Tracker
+      </button>
+      <button class="nav-item" id="nav-progress" onclick="switchTab('progress')">
+        <i class="ti ti-chart-bar"></i>Progress
+      </button>
+      <button class="nav-item" id="nav-activities" onclick="switchTab('activities')">
+        <i class="ti ti-list-check"></i>Activities
+      </button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+  const habits = [
+    { id:1, name:'Fajr Prayer', icon:'🌅', pts:15, color:'green' },
+    { id:2, name:'Dhuhr Prayer', icon:'☀️', pts:10, color:'amber' },
+    { id:3, name:'Asr Prayer', icon:'🌤️', pts:10, color:'amber' },
+    { id:4, name:'Maghrib Prayer', icon:'🌇', pts:10, color:'teal' },
+    { id:5, name:'Isha Prayer', icon:'🌙', pts:15, color:'green' },
+    { id:6, name:'Quran Recitation', icon:'📖', pts:20, color:'teal' },
+    { id:7, name:'Morning Dhikr', icon:'🤲', pts:10, color:'green' },
+    { id:8, name:'Evening Dhikr', icon:'✨', pts:10, color:'amber' },
+    { id:9, name:'Sadaqah / Good deed', icon:'💚', pts:25, color:'teal' },
+  ];
+
+  const weekData = [40, 65, 55, 85, 70, 30, 0];
+  const weekDays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let done = new Set();
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function doLogin() {
+    showPage('page-main');
+    init();
+  }
+
+  function init() {
+    const d = new Date();
+    document.getElementById('header-date').textContent =
+      d.toLocaleDateString('en-US', { weekday:'long', day:'numeric', month:'long' });
+    renderHabits();
+    renderWeekBars();
+    renderActivities();
+  }
+
+  function renderHabits() {
+    const list = document.getElementById('habit-list');
+    list.innerHTML = habits.map(h => `
+      <div class="habit-card ${done.has(h.id) ? 'done' : ''}" onclick="toggleHabit(${h.id})">
+        <div class="habit-icon ${h.color}">${h.icon}</div>
+        <div class="habit-info">
+          <div class="habit-name">${h.name}</div>
+          <div class="habit-pts">+${h.pts} points</div>
+        </div>
+        <div class="habit-check">
+          ${done.has(h.id) ? '<i class="ti ti-check" style="font-size:13px;"></i>' : ''}
+        </div>
+      </div>
+    `).join('');
+    updatePoints();
+  }
+
+  function toggleHabit(id) {
+    if (done.has(id)) { done.delete(id); } else { done.add(id); }
+    const h = habits.find(x => x.id === id);
+    if (done.has(id)) showToast('+' + h.pts + ' pts — Masha\'Allah! 🌟');
+    renderHabits();
+  }
+
+  function updatePoints() {
+    const total = [...done].reduce((s, id) => s + (habits.find(h => h.id === id)?.pts || 0), 0);
+    document.getElementById('today-points').textContent = total + ' pts';
+    document.getElementById('remaining-count').textContent = habits.length - done.size;
+    const pct = Math.round(done.size / habits.length * 100);
+    const progPct = document.getElementById('prog-pct');
+    if (progPct) progPct.textContent = pct + '%';
+    const weekTotal = weekData.slice(0, 6).reduce((a, b) => a + b, 0) + total;
+    const progTotal = document.getElementById('prog-total');
+    if (progTotal) progTotal.textContent = weekTotal;
+  }
+
+  function renderWeekBars() {
+    const max = Math.max(...weekData, 10);
+    document.getElementById('week-bars').innerHTML = weekData.map((v, i) => `
+      <div class="bar-col">
+        <div class="bar ${i === 6 ? 'today' : ''}" style="height:${Math.max(4, Math.round(v / max * 70))}px"></div>
+        <div class="bar-day">${weekDays[i]}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderActivities() {
+    document.getElementById('activity-list').innerHTML = habits.map(h => `
+      <div class="activity-row">
+        <div class="act-dot ${h.color}"></div>
+        <div class="act-name">${h.icon} ${h.name}</div>
+        <div class="act-pts"><span>+${h.pts}</span> pts</div>
+      </div>
+    `).join('');
+  }
+
+  function switchTab(tab) {
+    ['tracker', 'progress', 'activities'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+      document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+    });
+    if (tab === 'progress') updatePoints();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+</html>
